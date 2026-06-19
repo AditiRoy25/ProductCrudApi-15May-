@@ -1,78 +1,36 @@
-const errorMiddleware = (
+const errorMiddleware = (err, req, res, next) => {
+  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
 
-    err,
-    req,
-    res,
-    next
+  let message = err.message;
 
-) => {
+  // Mongoose Invalid ID Error
+  if (err.name === "CastError") {
+    statusCode = 404;
 
-    let statusCode =
-        res.statusCode === 200
-            ? 500
-            : res.statusCode;
+    message = "Resource not found";
+  }
 
-    let message =
-        err.message;
+  // Mongoose Duplicate Key Error
+  if (err.code === 11000) {
+    statusCode = 400;
 
+    message = "Duplicate field value entered";
+  }
 
-    // Mongoose Invalid ID Error
-    if (
-        err.name ===
-        'CastError'
-    ) {
+  // Mongoose Validation Error
+  if (err.name === "ValidationError") {
+    statusCode = 400;
 
-        statusCode = 404;
+    message = Object.values(err.errors).map((val) => val.message);
+  }
 
-        message =
-            'Resource not found';
-    }
+  res.status(statusCode).json({
+    success: false,
 
+    message,
 
-    // Mongoose Duplicate Key Error
-    if (
-        err.code === 11000
-    ) {
-
-        statusCode = 400;
-
-        message =
-            'Duplicate field value entered';
-    }
-
-
-    // Mongoose Validation Error
-    if (
-        err.name ===
-        'ValidationError'
-    ) {
-
-        statusCode = 400;
-
-        message =
-            Object.values(
-                err.errors
-            ).map(
-
-                val =>
-                    val.message
-            );
-    }
-
-
-    res.status(statusCode).json({
-
-        success: false,
-
-        message,
-
-        stack:
-            process.env.NODE_ENV ===
-            'production'
-                ? null
-                : err.stack
-    });
+    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+  });
 };
 
-module.exports =
-    errorMiddleware;
+module.exports = errorMiddleware;
